@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>国内高中恋爱轻小说 · 可交互大纲工作台</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: #FAF9F6;
+      color: #1E293B;
+    }
+    .editable-area {
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .editable-area:focus {
+      outline: none;
+      border-color: #4F46E5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+      background-color: #FFFFFF;
+    }
+    .tab-btn {
+      position: relative;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: #3730A3;
+      background-color: #EEF2FF;
+      font-weight: 600;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="book-open-text" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="headerTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">轻小说大纲工作台</h1>
+            <span id="saveIndicator" class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">已自动保存</span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">国内高中提分 × 轻副业 × 恋爱番入魔男主 × 未来穿越女主（借鉴《她们不正常》叙事引擎）</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnCopyMd" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>复制 Markdown</span>
+        </button>
+        <button id="btnDownloadMd" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-stone-300 hover:bg-stone-50 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>导出 .md</span>
+        </button>
+        <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition" title="导出单文件 JSON 存档发给 AI 同步">
+          <i data-lucide="file-json" class="w-4 h-4"></i>
+          <span>导出存档</span>
+        </button>
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-stone-300 hover:bg-stone-50 transition cursor-pointer" title="导入新版 JSON 存档一键刷新全部内容">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>导入存档</span>
+          <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btnLockSettings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-600 border border-stone-300 hover:bg-stone-50 transition" title="设置/修改访问密码锁">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+        </button>
+        <button id="btnReset" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-rose-600 hover:bg-rose-50 transition" title="重置为初始大纲">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs & Live Metrics -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex flex-wrap items-center justify-between gap-2">
+      <nav id="tabNav" class="flex items-center gap-1 overflow-x-auto scrollbar-thin py-0.5" role="tablist">
+        <button type="button" data-tab="core" class="tab-btn active px-3 py-1.5 rounded-lg text-sm text-slate-600 hover:bg-stone-100 transition">1. 核心设定与题眼</button>
+        <button type="button" data-tab="characters" class="tab-btn px-3 py-1.5 rounded-lg text-sm text-slate-600 hover:bg-stone-100 transition">2. 人物与错位动机</button>
+        <button type="button" data-tab="volumes" class="tab-btn px-3 py-1.5 rounded-lg text-sm text-slate-600 hover:bg-stone-100 transition">3. 四卷百万字大纲</button>
+        <button type="button" data-tab="chapters" class="tab-btn px-3 py-1.5 rounded-lg text-sm text-slate-600 hover:bg-stone-100 transition">4. 黄金三章细纲</button>
+        <button type="button" data-tab="foreshadow" class="tab-btn px-3 py-1.5 rounded-lg text-sm text-slate-600 hover:bg-stone-100 transition">5. 伏笔账本与技法</button>
+        <button type="button" data-tab="draft" class="tab-btn px-3 py-1.5 rounded-lg text-sm text-slate-600 hover:bg-stone-100 transition">6. 当前章节正文</button>
+        <button type="button" data-tab="baibai" class="tab-btn px-3 py-1.5 rounded-lg text-sm text-slate-600 hover:bg-stone-100 transition">7. 柏宝书</button>
+      </nav>
+      <div id="statsBar" class="flex items-center gap-3 text-xs text-slate-500"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- TAB 1: CORE -->
+    <section id="panel-core" class="space-y-6"></section>
+
+    <!-- TAB 2: CHARACTERS -->
+    <section id="panel-characters" class="hidden space-y-5"></section>
+
+    <!-- TAB 3: VOLUMES -->
+    <section id="panel-volumes" class="hidden space-y-5"></section>
+
+    <!-- TAB 4: CHAPTERS -->
+    <section id="panel-chapters" class="hidden space-y-5"></section>
+
+    <!-- TAB 5: FORESHADOW & CRAFT -->
+    <section id="panel-foreshadow" class="hidden space-y-6"></section>
+
+    <!-- TAB 6: CURRENT CHAPTER DRAFT -->
+    <section id="panel-draft" class="hidden space-y-5"></section>
+
+    <!-- TAB 7: BAIBAI BOOK -->
+    <section id="panel-baibai" class="hidden space-y-6"></section>
+  </main>
+
+  <!-- Lock Screen Overlay -->
+  <div id="lockScreen" class="fixed inset-0 z-50 bg-stone-100/95 backdrop-blur hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">工作台已加密</h3>
+        <p class="text-xs text-slate-500 mt-1">请输入你设置的访问密码解锁大纲与正文</p>
+      </div>
+      <input id="lockPinInput" type="password" placeholder="输入访问密码" class="editable-area w-full px-3 py-2.5 text-sm text-center rounded-xl border border-stone-300 bg-stone-50" />
+      <p id="lockErrorMsg" class="text-xs text-rose-600 hidden">密码不对，请重试</p>
+      <button id="btnUnlock" type="button" class="w-full py-2.5 text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition">解锁进入</button>
+    </div>
+  </div>
+
+  <!-- Lock Settings Modal -->
+  <div id="lockModalBackdrop" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">访问密码锁（防托管泄露）</h3>
+        <button id="lockModalClose" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-stone-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">适合托管在 GitHub Pages 时防止外人误点看到大纲与正文。留空并保存即可关闭密码锁。</p>
+      <input id="newPinInput" type="text" placeholder="输入新密码（留空则关闭）" class="editable-area w-full px-3 py-2 text-sm rounded-xl border border-stone-300 bg-stone-50" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="lockModalCancel" type="button" class="px-3.5 py-2 text-sm font-medium rounded-lg border border-stone-300 text-slate-700 hover:bg-stone-50">取消</button>
+        <button id="lockModalSave" type="button" class="px-3.5 py-2 text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (No window.confirm) -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-stone-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-base font-semibold text-slate-900">确认操作</h3>
+          <p id="modalDesc" class="text-sm text-slate-600 mt-1">确定要执行此操作吗？</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="modalCancel" type="button" class="px-4 py-2 text-sm font-medium rounded-lg border border-stone-300 text-slate-700 hover:bg-stone-50">取消</button>
+        <button id="modalConfirm" type="button" class="px-4 py-2 text-sm font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-700">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    const STORAGE_KEY = 'ln_romance_outline_workbench_v1';
+
+    function createInitialData() {
+      return {
+        meta: {
+          title: '《如果我快死了，你还喜欢我吗？》（暂定名）',
+          genre: '国内高中日常 × 轻小说恋爱 × 轻度搞钱副业 × 未来悬疑',
+          targetLength: '80万–100万字（四卷长篇）',
+          logline: '看恋爱番入魔、因初中情伤拒人千里的高二男生，每次被表白都要反问对方“如果我重病将死你愿牺牲什么”把人劝退；直到来自未来的超能力少女打着“帮你提分+完成夙愿小事”的幌子闯进他的日常，最终在高考与危机交织的终局里，让他亲手用“愿为她献出生命”回答了自己开篇的问题。',
+          openingQuestion: '“你对我真的是喜欢吗？到了哪种程度？如果我明天查出重病、或者急需某个器官活命，你愿意为了我牺牲什么？——答不上来的话，就别浪费彼此备战高考的时间了。”（可在此反复打磨台词力度）',
+          mainLine: '【明线：提分考大学】从高二普通班中游/偏科生起步，按月考、选科分班、冲进实验班、市联考、强基/学科竞赛一路推至高考。借国内高中刚性规则（家长盯梢、没收手机、排名压力）做天然进度条，合规且极易引发代入感。',
+          subLine: '【副线：合法轻度赚小钱/副业】结合男主“提分痛点 + 看恋爱番入魔”的特点，从整理爆款错题思维导图/学科笔记起步，延伸到匿名做学习与动漫吐槽向自媒体/校园文创周边（未成年人走合规家长账户或平台分成）。借副业把舞台破圈到校外，源源不断引出合伙人、甲方、运营、同行对手等群像角色。',
+          endingHook: '【首尾扣题终局】中后期揭晓女主从未来穿越回来的代价与男主原本的命运暗礁——她安排的每一件“无厘头日常小事”都在悄悄改写时间线；当终极危机反噬到女主身上，曾经用极端问题审视全世界的男主，毫不犹豫选择愿意为她献出自己的生命，完成完整弧光闭环。'
+        },
+        characters: [
+          {
+            id: 'char-ml',
+            name: '男主（暂定名：林屿 / 待改）',
+            role: '主角 · 高二普通班',
+            surfaceTag: '条件不错、颇受欢迎，却看恋爱番入魔的毒舌挑剔怪',
+            hiddenFlaw: '初中曾经历一段短暂且惨烈的失败感情（对方因升学/虚荣翻脸），从此把“现实中的喜欢”视为廉价消耗品，靠二次元纯爱标准当心理防弹衣。',
+            motivation: '一心提分冲名校 + 搞点小钱攒独立底气；坚信“成绩和钱不会背叛自己，普通恋爱性价比太低”。',
+            arc: '用极端牺牲拷问劝退所有人 → 被女主借补习与日常小事强行绑定 → 在提分与副业并进中卸下心防 → 终局愿为女主献出生命，亲手回答开篇问题。'
+          },
+          {
+            id: 'char-fl',
+            name: '女主（暂定名：沈知微 / 待改）',
+            role: '核心女主 · 未来穿越者/超能力者',
+            surfaceTag: '冷静克制、偶尔显得有点“不按常理出牌”的同级/重点班女生',
+            hiddenFlaw: '深爱男主却因时间线代价或某种限制不敢直接挑明；每动用一次未来信息干预关键节点，自身都要默默承受反噬。',
+            motivation: '以“帮你把数学/薄弱科拉进实验班”和“陪我完成几件微不足道的夙愿清单”为借口，贴近男主、帮他绕开人生暗礁，并悄悄改写未来的悲剧结局。',
+            arc: '似有似无的克制试探 → 用日常小事与男主形成无声默契 → 秘密在高压危机中松动 → 被男主反过来用性命护住，打破独自背负的宿命。'
+          },
+          {
+            id: 'char-rival',
+            name: '实验班学霸对手（待命名）',
+            role: '提分线核心对手/后期损友',
+            surfaceTag: '唯成绩论的冷面卷王，极度看不起男主“既看番又搞副业”的散漫作风',
+            hiddenFlaw: '承受着极重的家庭期望与排名焦虑，看似高傲实则内心紧绷脆弱。',
+            motivation: '死守年级前十与强基名额，把男主的逆袭与女主的偏心视为头号威胁。',
+            arc: '联考与分班竞争中的死对头 → 因男主与女主在一次危机/副业合作中的仗义出手改观 → 成为高三冲刺期最硬核的战友。'
+          },
+          {
+            id: 'char-partner',
+            name: '副业线搭档 / 校外甲方（待命名）',
+            role: '轻创业副线核心人物',
+            surfaceTag: '精明务实、满嘴流量和变现的同龄美工/剪辑手（或校外自媒体运营）',
+            hiddenFlaw: '家境拮据、极度渴望靠自己赚到大学学费，嘴上全是钱其实极讲义气。',
+            motivation: '把男主和女主产出的“提分干货+反套路恋爱番吐槽”做成爆款账号赚钱，绝不允许两人谈恋爱耽误更新。',
+            arc: '纯粹的利益合作 → 遭遇同行抄袭/恶意举报风波共同扛事 → 成为串联校园外社会面群像的关键枢纽。'
+          },
+          {
+            id: 'char-teacher',
+            name: '班主任 & 男主母亲（待命名）',
+            role: '国内高中现实规则锚定者',
+            surfaceTag: '刀子嘴豆腐心的接地气师长与反套路家长',
+            hiddenFlaw: '一方面怕早恋毁高考，另一方面又被男主突然飙升的成绩和懂事搞得满头雾水。',
+            motivation: '确保男主考上好大学、平安健康；一句话（如“月考不进实验班就没收设备”）就能精准撬动剧情。',
+            arc: '严防死守 → 被“纯洁的互助提分搭档”迷惑并默认放行 → 成为中后期关键危机时的现实后盾。'
+          }
+        ],
+        volumes: [
+          {
+            id: 'vol-1',
+            title: '第一卷：答不上来，就别耽误我刷题（第1–60章 · 约15万字）',
+            stage: '高二上学期 · 开篇立人设与日常绑定',
+            status: '待细化',
+            goal: '确立男主“恋爱番入魔 + 极端拷问劝退”人设，完成女主以“提分 + 夙愿日常小事”强行切入绑定，并种下轻副业第一颗种子。',
+            anchorBorrow: '借鉴《她们不正常》第1–16章：用国内高中刚性规则（月考分班、没收手机、家长盯梢）锁死互动；绝不急着抛全套世界观，而是用接地气日常反衬女主偶尔露出的“未来预知感”。',
+            beats: [
+              { id: 'b-1-1', text: '【开篇立题眼】男主收到同校女生告白，按惯例抛出“重病/器官牺牲”极端拷问把对方问懵劝退；侧面透出初中失败感情阴影。', tag: '核心钩子' },
+              { id: 'b-1-2', text: '【女主切入】女主在一次微小意外中展现精准的“先知感”，随后不表白也不暧昧，直接拿捏男主偏科/家长施压的痛点，提出“我帮你冲进实验班，代价是你每周配合我做一件日常小事”。', tag: '日常绑定' },
+              { id: 'b-1-3', text: '【初次日常任务与信息差】前几件“日常小事”看似莫名其妙（去特定老街书店买旧资料、替某个路人顺手解围、在某天发一条特定主题的错题总结），男主满腹吐槽，却意外踩中月考压轴题和第一波线上流量。', tag: '反差喜剧' },
+              { id: 'b-1-4', text: '【卷末小高潮】期中/月考红榜揭晓，男主首次大幅提分打脸质疑者；同时男主无意发现女主笔记本里夹着一张不该属于现在的细节（未来暗线首次露角）。', tag: '卷末钩子' }
+            ]
+          },
+          {
+            id: 'vol-2',
+            title: '第二卷：搞钱与提分，比谈恋爱靠谱（第61–150章 · 约25万字）',
+            stage: '高二下学期 · 轻副业破圈与群像扩张',
+            status: '待填充',
+            goal: '正式跑通“提分笔记/反套路动漫干货号”轻副业线，把舞台从教室拉到校外，引入合伙人、竞争对手与实验班群像，同时深化男女主“嘴硬推拉”。',
+            anchorBorrow: '借鉴《她们不正常》第17–31章：用多方错位动机（学霸卷排名、搭档只想搞钱、男主只想清静冲分、女主暗中改写节点）自动产戏，避免纯恋爱日常发腻。',
+            beats: [
+              { id: 'b-2-1', text: '【副业起步与新角色入局】男主无心整理的错题思路和“毒舌吐槽恋爱番”内容意外小火，结识缺钱又精明的同龄剪辑/美工搭档，正式开启合规小副业。', tag: '副线启动' },
+              { id: 'b-2-2', text: '【校园修罗场与家长查班】男主冲进实验班引发原学霸对手敌意；女主与搭档频频找男主讨论“笔记与素材”，被老师家长误会早恋，上演荒诞的“为了证明没早恋必须考更高分”戏码。', tag: '群像喜剧' },
+              { id: 'b-2-3', text: '【初中阴影回潮】初中那段失败感情的旧人（或类似功利告白者）重新出现，男主条件反射竖起尖刺，女主却没有说教，而是用一件极细微的日常小事稳稳接住他的脆弱。', tag: '感情升温' },
+              { id: 'b-2-4', text: '【副业危机与寒暑假大副本引子】账号遭遇校外同行恶意洗稿/举报风波，同时女主悄然承受首次明显的超能力反噬（如短暂失忆/流鼻血），并提出假期借研学/合宿名义同行，提前锁死下一卷舞台。', tag: '转场契约' }
+            ]
+          },
+          {
+            id: 'vol-3',
+            title: '第三卷：倒计时里的异常夏天（第151–260章 · 约30万字）',
+            stage: '暑假合宿/研学副本 → 高三上高压期',
+            status: '待填充',
+            goal: '借假期封闭空间副本大幅拉近情感浓度，正式揭晓女主“从未来穿越回来”的核心真相与沉重代价，将全书基调从轻喜剧逐步过渡到高张力悬疑纯爱。',
+            anchorBorrow: '借鉴《她们不正常》第32–65章云南长途副本逻辑：用封闭空间压缩人际距离，靠小目标+信息差延迟引爆制造高密反转，同时在副本里埋下回校高三高压期的爆发引信。',
+            beats: [
+              { id: 'b-3-1', text: '【假期封闭副本】以省城竞赛集训/研学或副业线下漫展交流为由，男主、女主与一众配角脱离日常教室，在封闭旅途中高频碰撞，情感进入“进两步退一步”的高甜推拉。', tag: '封闭副本' },
+              { id: 'b-3-2', text: '【护短底色爆发】旅途或副业线下合作遭遇现实黑心坑骗/恶意针对，平时怕麻烦的男主为了护住女主和搭档展现出罕见的冷静与锋芒，彻底击穿女主心理防线。', tag: '魅力高光' },
+              { id: 'b-3-3', text: '【未来真相局部引爆】回校进入高三一轮复习，男主通过一连串“日常小事”的时间线巧合（每一次都精准帮自己避开大坑），终于逼问出女主来自未来的部分真相。', tag: '核心反转' },
+              { id: 'b-3-4', text: '【代价浮现】男主惊觉女主改写他命运的每一次出手，都在消耗她自身的存在/生命倒计时——当年那个高高在上用极端问题拷问别人的少年，第一次体会到真正的恐慌。', tag: '情绪峰值' }
+            ]
+          },
+          {
+            id: 'vol-4',
+            title: '第四卷：我的答案，是你（第261–350章 · 约25万字）',
+            stage: '高三下百日冲刺 → 高考与终极抉择',
+            status: '待定终局',
+            goal: '学业冲刺（高考/名校）与女主的时间线终极危机同步抵达顶点；男主彻底走出初中阴影，在关键抉择中甘愿为女主献出生命，完美扣合开篇之问。',
+            anchorBorrow: '借鉴《她们不正常》第66–73章收束法：前期铺垫的群像配角（学霸战友、副业搭档、师长）全部在终局发挥现实助力，情感表达坚持克制留白而非廉价煽情。',
+            beats: [
+              { id: 'b-4-1', text: '【双向奔赴的隐忍备考】距高考不足百日，女主试图在完成最后一件“夙愿小事”后悄悄抽身离开，以免连累男主高考；男主识破她的打算，表面配合刷题，暗中联动配角查明破局之法。', tag: '暗线博弈' },
+              { id: 'b-4-2', text: '【终极危机降临】时间线修正的终极节点在高考前后爆发（具体危机形式待定：如替男主挡下原本的致命意外/时间反噬），女主准备独自扛下所有代价。', tag: '终局危机' },
+              { id: 'b-4-3', text: '【首尾扣题名场面】面对生死抉择，男主反手把女主推向安全处，笑着说出开篇那个困扰他整个青春的问题——这一次，换他毫不犹豫地交出自己的性命作为答案。', tag: '核心扣题' },
+              { id: 'b-4-4', text: '【余韵与新生】危机在双向奔赴与前期铺垫的“日常小事蝴蝶效应”中迎来一线生机（HE/微虐后大甜可自选）；高考放榜，两人带着全新的人生与真正经得起拷问的爱意迈入大学。', tag: '圆满闭环' }
+            ]
+          }
+        ],
+        chapters: [
+          {
+            id: 'ch-1',
+            num: '第1章',
+            title: '如果你快死了，我也顺路（示范标题）',
+            summary: '高二教室与课间走廊开篇。男主条件不错被别班女生递情书，他面不改色抛出“如果我查出绝症/需要器官你愿牺牲什么”的极端拷问，三句话把对方问懵劝退；随后切回国内高二真实日常（数学卷子不及格边缘、母亲威胁月考不进步就没收设备），在食堂/小卖部意外捡到或收到女主看似无厘头的第一次提醒，应验后产生强烈违和感。',
+            infoGap: '读者与男主只知道女主好像“未卜先知”，不知道她来自未来，也不知道她早已暗恋男主多年。',
+            cost: '男主被贴上“神经病直男”标签，且面临月考滑坡被没收电子设备/断掉看番自由的现实压力。',
+            hook: '女主在放学后的路口平静叫住男主，精准报出他数学错题的薄弱点，提出一个“帮你提分，但你得配合我做几件小事”的交易。',
+            craftTag: '大词小用比喻 + 接地气校园细节托住超自然违和感'
+          },
+          {
+            id: 'ch-2',
+            num: '第2章',
+            title: '这不是系统任务，是我的私心（示范标题）',
+            summary: '男主以为女主也要告白，提前把极端拷问端出来防御，结果女主压根不接暧昧频道，直接用冷静务实的谈判口吻亮出提分方案（甚至顺口点破他初中那段失败感情留下的防御壳）。男主嘴硬拒绝，回家却遭遇母亲与班主任的“混合双打”，无奈次日中午被迫准时出现在图书馆/空教室赴约。',
+            infoGap: '男主以为女主只是闲得无聊拿自己做实验，读者则从女主偶尔停顿的眼神与熟悉他习惯的细节中，察觉两人“在未来一定极熟”。',
+            cost: '男主放弃午休摸鱼看番的时间，被迫向现实成绩低头。',
+            hook: '第一次补习刚结束，女主就发布了第一件匪夷所思的“日常小事”：放学别直接回家，陪我去老街那家快倒闭的文具店买一支特定型号的笔。',
+            craftTag: '频道错位对话 + 方括号短OS心理反差 + 商业谈判式日常'
+          },
+          {
+            id: 'ch-3',
+            num: '第3章',
+            title: '第一件毫无意义的小事（示范标题）',
+            summary: '放学后男主满腹吐槽跟着女主去老街文具店，途中两人围绕恋爱番套路与现实逻辑展开“一本正经的鸡同鸭讲”。在店里不仅顺手避开了一场原本会砸中男主的小意外，男主还随口用毒舌逻辑帮店主女儿/同校兼职生（未来副业搭档伏笔）解了围，并在旧书堆里顺手翻出一套极好用的解题思路。',
+            infoGap: '男主只觉得今天运气莫名其妙地好，却没注意到女主在确认他安然无恙走出老街后，指尖微微发抖、暗自松了一口气的微动作。',
+            cost: '男主欠下女主一个人情，原本密不透风的独行日常被彻底撬开一道口子。',
+            hook: '次日早读，男主发现自己顺手发在匿名墙/贴吧的“毒舌吐槽+数学错题拆解”突然爆了几百条回复，而女主桌角悄悄滑来一张写着第二件小事的纸条。',
+            craftTag: '微动作冰山留白 + 轻副业种子埋设 + 章末双线钩子'
+          }
+        ],
+        foreshadows: [
+          {
+            id: 'fs-1',
+            clue: '男主开篇的“重病/器官牺牲”极端拷问',
+            authorTruth: '这既是初中情伤的防御盾，也是全书终局男主亲手用生命去回答的终极回旋镖。',
+            readerKnown: '前期只当成男主看恋爱番入魔的中二毒舌人设与劝退笑点。',
+            plantAt: '第一卷 第1章',
+            payoffAt: '第四卷 终局高潮',
+            status: '核心主线'
+          },
+          {
+            id: 'fs-2',
+            clue: '女主每次安排“日常小事”后的微小身体异常',
+            authorTruth: '女主从未来穿越回来强行干涉关键节点，会引发时间线反噬（如轻微晕眩、记忆片段褪色或存在感稀释）。',
+            readerKnown: '前期以为她只是低血糖、熬夜刷题或单纯性格高冷孤僻。',
+            plantAt: '第一卷 第3章起',
+            payoffAt: '第三卷 卷末揭晓',
+            status: '暗线伏笔'
+          },
+          {
+            id: 'fs-3',
+            clue: '男主初中那段短暂失败的感情真相',
+            authorTruth: '对方并非纯粹恶毒，而是现实升学压力下的权衡与退缩，这让男主对“经不起考验的廉价喜欢”产生深层PTSD。',
+            readerKnown: '开篇仅侧面提及他有阴影、拒人千里，具体细节在中段旧人重逢时掀开。',
+            plantAt: '第一卷 第2章',
+            payoffAt: '第二卷 中段',
+            status: '人物底色'
+          },
+          {
+            id: 'fs-4',
+            clue: '女主“夙愿清单”里看似无聊的拍照/打卡/存资料小事',
+            authorTruth: '部分小事是为了帮男主踩中合法副业风口积累独立资本，另一部分则是女主怕自己未来消失、想在当下留下的生活证据。',
+            readerKnown: '前中期被男主吐槽成“奇怪的强迫症/少女心血来潮”。',
+            plantAt: '第一卷–第二卷',
+            payoffAt: '第三卷–第四卷',
+            status: '情感泪点'
+          }
+        ],
+        currentDraft: {
+          num: '第一章',
+          title: '如果我快死了，你还喜欢我吗？',
+          status: '已入云端 · 可继续微调',
+          notes: '修改确认满意后，点右上角“复制当前章正文”发给我，我帮你覆盖更新云端定稿并同步柏宝书。',
+          content: "第四节下课铃刚响，林屿把数学卷子对折塞进桌肚，起身就往后门溜。\n\n再晚两分钟，一楼食堂的糖醋里脊就只剩裹满淀粉的土豆块了。\n\n刚拐进教学楼西侧的楼梯间，一个扎高马尾的女生从转角迎面挡住了去路。林屿认得她，隔壁六班的文艺委员，叫陈茜，上周运动会还来他们班借过扩音器。\n\n陈茜手里攥着一个淡蓝色信封，指节捏得发白，另一只手提着杯还冒热气的珍珠奶茶。\n\n“林屿，等一下。”她低着头，耳根红透了，“我……我从高一分班前就一直很注意你。这封信你能不能收下？”\n\n楼梯间里飘着拖把没拧干的消毒水味。头顶有几个男生端着饭盆咚咚跑下楼，看见这阵仗，故意怪叫两声加快脚步溜了。\n\n林屿停在第三级台阶上，没接信封，也没接奶茶。他先低头看了眼左手腕上的电子表。\n\n十一点五十二分。里脊窗口现在大概排到第十二个人。\n\n“先确认一下。”林屿抬起头，表情诚恳得像在跟物理老师核对实验数据，“你对我真的是喜欢吗？”\n\n陈茜愣了一下，用力点头：“是、是的！”\n\n“哪种程度的喜欢？”林屿往扶手边靠了半步，语速平稳，“假如我明天去医院做体检，查出来急性肾衰竭，或者放学过马路被泥头车撞了，大夫说必须立刻移植器官，或者需要花光家里所有积蓄在重症监护室里续命半年——你愿意为了我牺牲什么？捐个肾，还是退学去医院端屎端尿？”\n\n楼梯间安静了三秒。\n\n楼下传来食堂大妈敲打不锈钢盆的哐当声。\n\n陈茜脸上的红晕以肉眼可见的速度褪成惨白，又涨成猪肝色。她盯着林屿看了半天，确认对方不是在讲冷笑话，嘴唇哆嗦了两下。\n\n“你……你咒自己干嘛啊？”\n\n“不算咒，合理假设。”林屿摊开手，“连假设都答不上来，就别把喜欢挂在嘴边，挺浪费彼此备战高考的时间。”\n\n陈茜眼眶瞬间红了，一把将淡蓝色信封塞回校服兜里，提着奶茶转身就往楼下冲，走到拐角还不忘回头狠狠丢下一句：\n\n“林屿，你有病吧！”\n\n脚步声咚咚远去。\n\n林屿站在原地，把右手插进校服裤兜，指尖碰到了一张边角卷起的旧公交卡。那是初三那年办的，背面印着早就停更的动漫联名图案，卡套已经裂了道口子。\n\n`[你看，连块排骨都舍不得让，还敢谈喜欢。]`\n\n动画里男女主为了彼此连世界都能掀翻，现实里初三那段维持了不到四十天的恋爱，光是对方家长一句“重点高中分班考别被拉后腿”，就能让昨晚还发誓要考同一所学校的人，第二天在走廊里装作素不相识。\n\n廉价的东西，碰一次就够恶心三年了。\n\n林屿收回手，快步下楼冲进食堂。\n\n果不其然，糖醋里脊的托盘里只剩几粒干瘪的芝麻和三块挂糊的土豆。他面无表情地指了指旁边的番茄炒蛋和炒油麦菜，端着餐盘找了个靠窗的空位坐下。\n\n刚扒了两口饭，同桌周浩端着满冒尖的卤肉饭一屁股坐到对面，拿筷子敲了敲他的餐盘边沿。\n\n“哥们儿，刚才楼梯口啥情况？六班那个陈茜哭着从我旁边跑过去的，你又把人给审哭了？”\n\n“没审，正常做风险评估。”林屿咽下米饭。\n\n“服了你了。”周浩一边嚼肉一边摇头，“长这么张脸，搁咱们普通七班本来挺吃香，非得天天拿看恋爱番那套疯魔标准去拷打活人。对了，你手机刚才在桌肚里震了半天，我怕是班主任查岗，没敢帮你看。”\n\n林屿掏出调了静音的手机。\n\n锁屏上挂着三条微信未读，全来自备注为“林女士”的亲妈。他点开最后一条语音转文字，扫完两行，手里的筷子停在了半空。\n\n“张老师刚给我打电话了，你这次数学周测才考了八十三，年级排两百一十名。下个月月考要是进不了年级前一百二十名、拿不到实验班的候补线，你床头那台平板我直接锁进公司保险柜，周末电脑也别想碰，老老实实去机构上晚托班。”\n\n`[老张这老登，告状的速度比我抢糖醋里脊还快。]`\n\n林屿盯着屏幕上那行字，嘴里的番茄炒蛋瞬间没了味道。\n\n高二普通班的生存法则很简单：成绩就是人权。考进了实验班，班主任睁一只眼闭一只眼，亲妈连你半夜躲被窝追新番都懒得管；考不进去，平板一没收，接下来一整年的高二生活就只剩黑白卷子和五三。\n\n谈恋爱是高风险负收益的垃圾股，但平板和周末看番的自由是底线。\n\n吃完饭，林屿把餐盘放回回收处，顺路拐进操场边的小卖部买了瓶冰红茶。\n\n刚扫完码，冰凉的塑料瓶还没攥热乎，旁边伸过来一只手，把一包没拆封的便携抽纸塞进了他左手的空隙里。\n\n林屿下意识低头，顺着那截白皙的手腕往上看。\n\n站在他左边半步的是个穿同款蓝白校服的女生，头发剪到齐肩，没扎，发尾别在耳后。她没化妆，眉眼生得极清淡，手里只拎着一瓶矿泉水。\n\n沈知微。高二强基一班的，上次月考年级第二，全校出了名的省话学霸。\n\n林屿在脑子里飞快过了一遍通讯录和记忆库，确定自己跟这位年级第二连借橡皮的交集都没有。\n\n“同学，你塞错人了。”林屿把纸巾递回去。\n\n沈知微没接。她拧开矿泉水瓶盖喝了一口，视线落在林屿校服书包拉链上——那里挂着一个掉漆的塑料挂件，是三年前一部冷门恋爱番的女主周边。\n\n“没塞错。”沈知微语气平平，像在念课代表收作业的名单，“下午第二节课前别去西侧水房，三楼水管接头松了。还有，老张下午数学课会抽查昨天周测卷的倒数第二题，他点的是第三组第四个。”\n\n林屿一顿：“第三组第四个是我。”\n\n“嗯。”沈知微点点头，把瓶盖拧紧，“第二问联立椭圆方程的时候，别忘了写判别式大于零。”\n\n说完，她转身掀开小卖部的塑料门帘，走了。\n\n门帘晃了两下，发出哗啦的脆响。\n\n林屿举着那包印着小熊图案的纸巾，站在冰柜前吹了五秒钟冷气。\n\n`[这年头连强基班学霸都压力大到开始兼职算命了？]`\n\n他摇摇头，顺手把纸巾揣进校服兜里，压根没把这番莫名其妙的搭讪当回事。\n\n午休回教室趴了半小时，林屿被热醒了。眼看离下午第二节课还有十分钟，他揉着眼睛拿起杯子准备去水房接水，走到走廊拐角，脑子里莫名蹦出沈知微那句“三楼水管接头松了”。\n\n他脚步顿了顿，鬼使神差地转了个弯，改去了东侧的饮水机。\n\n刚接满半杯温水，西侧走廊尽头突然传来一声沉闷的“砰”响，紧接着就是一阵密集的尖叫和咒骂。几个端着洗脸盆的男生浑身湿透地从水房里逃出来，水流顺着水磨石地面一路漫出了半条走廊。\n\n林屿端着水杯站在原地，指尖发凉。\n\n回到座位，他头一回没急着趴下补觉，而是从桌肚里扯出那张八十三分的数学周测卷，翻到背面，盯着倒数第二道圆锥曲线大题，对照着周浩的红笔笔记硬看了五分钟。\n\n上课铃响，数学老师老张夹着教案推门进班，皮鞋敲得地板咚咚响。他把粉笔往讲台上一扔，甚至没看点名册，抬手往中间一指：\n\n“昨天那张卷子，倒数第二道圆锥曲线，全班一半人第二问漏步骤。第三组第四个，林屿，上来把辅助线和方程列一下。”\n\n全班齐刷刷转过头。\n\n林屿握着黑色水笔，在课桌底下停了一秒，起身走上讲台。靠着刚才临时抱佛脚的五分钟，他居然磕磕绊绊把辅助线和判别式全都写在了黑板上，虽然最后化简算错了系数，但老张难得没发火，只挥挥手让他回座。\n\n坐回椅子里，林屿把水笔转得飞快，眼皮却一直在跳。\n\n如果水管爆裂还能推给年久失修，连老张临时起意点名、甚至点到他哪一步会漏判别式都能分毫不差地蒙中——\n\n这就不是巧合了。\n\n傍晚六点十分，放学铃声响遍校园。天边压着一层发灰的低云，风里带着点要下雨的土腥味。\n\n林屿推着山地车挤出校门，拐进每天必经的老街巷口，刚蹬了两脚踏板，前轮猛地刹住了。\n\n巷口那棵老梧桐树下，沈知微背着一只洗得发白的帆布包，手里抱着一本边角贴满便利贴的蓝色笔记本，正偏头看着他。\n\n街边炸串摊的油烟味飘过来。\n\n林屿单脚撑地，下意识把车头横在两人中间，拉出一段安全距离。白天那股莫名其妙的违和感，加上这副“放学堵巷口”的经典构图，让他脑子里的警报瞬间拉响。\n\n他伸手按了按车把上的铜铃，“叮”一声清响。\n\n“先说好，”林屿盯着她，“不管你中午是用什么渠道打听到的消息，如果你堵在这里是想跟我表白——”\n\n他顿了顿，把中午在楼梯间用过的那套说辞原封不动端了出来，甚至刻意加了点筹码：“如果我明天查出绝症，或者突然需要移植器官才能活命，你愿意为了我牺牲什么？”\n\n炸串摊的老板娘正拿着铁夹子翻烤肠，滋啦一声油响。\n\n沈知微听完，没有脸红，没有生气，也没像陈茜那样骂他神经病。\n\n她安静地看着他，大概过了两秒，认真开口：\n\n“如果你真的需要，配型合适的话，我可以签同意书。”\n\n林屿卡壳了。\n\n他握着橡胶车把的手指僵住，脑子里那套演练过十几遍的劝退流程直接断了线。\n\n`[……不是，这人怎么不按套路出牌？]`\n\n还没等他找回节奏，沈知微已经垂下眼，上前一步，把手里那本厚厚的蓝色笔记本直接放进了他的车筐里。\n\n“不过我今天不是来表白的。”她的语气又恢复了中午小卖部里那种公事公办的平淡，“我对你现在的成绩也没兴趣。下午黑板上那道题，你判别式虽然写上了，但后面韦达定理代换全错。照这个水准，下个月月考你进不了前一百二，你的平板保不住。”\n\n林屿后背一紧：“你怎么知道我妈要没收我平板？”\n\n“猜的。”沈知微睁眼说瞎话，连睫毛都没眨一下。她后退半步，转身往巷子深处走了两步，又回头看他：\n\n“从明天中午开始，放学后留四十分钟，我帮你把数学拉进实验班。不收补课费，条件只有一个——每周放学，你得配合我完成一件小事。”\n\n“什么小事？”林屿皱眉，“我凭什么信你？”\n\n“明天中午你就知道了。”沈知微指了指他右边的校服裤兜，“另外，兜里那包纸巾先别收起来，一会儿就用得上。”\n\n话音刚落，旁边电线杆底下的灌木丛里窜出一只刚在泥坑里打完滚的三花猫，喵呜叫了一声，直奔林屿那条今天刚洗干净的浅蓝色校服裤脚蹭了过来。"
+        },
+        accessPin: '',
+        baibaiBook: {"currentAnchor": "第 1 章（高二上学期 · 九月末 · 周五傍晚 18:15）", "protagonistState": {"timeAxis": "高二上学期九月末 · 周五傍晚 18:15（距下月月考约 1 个月）", "academic": "数学周测 83 分，年级第 210 名；目标下月月考进年级前 120 名（实验班候补线）", "pressure": "班主任老张已向母亲林女士告状；下月未进前 120 名则没收床头平板锁进公司保险柜并报晚托班", "sideHustle": "尚未启动（待后续由错题拆解/吐槽内容自然引出）", "items": "裤兜：初三裂口旧公交卡、沈知微塞的小熊便携抽纸；书包：三年前冷门恋爱番掉漆挂件；车筐：沈知微蓝色错题本", "pending": "沈知微提出“明天起免费补数学换每周放学一件小事”，林屿尚未口头答应，但已验证第三次预言（三花猫蹭裤脚）"}, "volumeSummary": "第一卷（第 1–60 章）进行中，已录入 1/60 章。", "unitSummary": "第 1–10 章单元：待满 10 章后合并（保留慢热关系线）。", "leaves": [{"id": "leaf-1", "chapter": "第 1 章《如果我快死了，你还喜欢我吗？》", "time": "绝对：高二上九月末周五 11:52–18:15 ｜ 相对：基准日 Day 1", "facts": "1. 楼梯间六班陈茜递情书表白，林屿反问重病/器官移植愿牺牲什么将其气哭劝退。\n2. 食堂错过糖醋里脊，周浩调侃；林女士微信下达下月月考进前120名否则没收平板指标。\n3. 小卖部强基一班沈知微塞小熊纸巾，准确预言西侧水房爆管与老张抽查倒数第二题点名林屿，提醒写判别式。\n4. 下午水房爆管、老张点名全部应验，林屿靠临阵翻笔记躲过罚站但韦达定理代换出错。\n5. 放学老街巷口沈知微等他；林屿端出极端拷问，沈知微认真答“配型合适可签同意书”，随即否认表白、放下蓝色错题本、道破平板危机，提出免费补数学换每周一件小事，并预言三花猫蹭裤脚立刻应验。", "relationDelta": "林屿与沈知微从零交集进入强违和感绑定；沈知微成为全书首个正面接住极端拷问的人。", "openHooks": "沈知微如何预知一切？明天林屿是否正式接受交易？第一件每周小事是什么？"}], "npcProfiles": [{"id": "npc-szw", "name": "沈知微（高二强基一班）", "outer": "2 礼貌/客套 — 清冷省话、公事公办，以补课交易外壳掩饰真实心意", "inner": "5 生死相托（作者真相，严禁提前明写）— 来自未来，早已深爱林屿", "status": "年级第二，已将蓝色错题本交给林屿，约定明天起放学留 40 分钟补数学", "knowledge": "知道冷门恋爱番挂件来历；精准知道林屿数学错题步骤与林女士没收平板；预知水房爆管/点名/三花猫；暂未透露穿越身份。"}, {"id": "npc-zh", "name": "周浩（高二七班同桌）", "outer": "4 偏爱/依赖（损友）— 爱吃瓜吐槽桃花与成绩", "inner": "4 偏爱/依赖（铁哥们）— 借红笔笔记、帮留意手机防查岗", "status": "高二七班在读，活跃于日常线", "knowledge": "知道林屿常拿恋爱番标准审哭表白女生、数学周测考砸；不知道沈知微找上林屿，也不知道初三失败感情细节。"}, {"id": "npc-cq", "name": "陈茜（六班文艺委员 · 已退场）", "outer": "1 疏离/戒备 — 骂林屿有病，气冲冲离场", "inner": "1 疏离/戒备 — 高一以来的暗恋被捐肾三连问彻底劝退", "status": "已退场（离场同步完成）", "knowledge": "仅停留在高一以来的表面好感，现认定林屿是不可理喻的怪人。"}]},
+        craftChecklist: [
+          { id: 'ck-1', done: true, title: '去浪漫化比喻（大词小用 + 市井痛感）', desc: '写日常刷题、躲桃花、搞小钱时用修仙/特摄/体制职场大词制造喜剧反差；把唯美古典意象精准留给女主真正脆弱或动情的瞬间。' },
+          { id: 'ck-2', done: true, title: '方括号弹幕式短OS + 冰山微动作', desc: '用极短的内心吐槽快速切出男主的毒舌与嘴硬，但在真正动心或心疼时坚决不直白抒情，改用“打字又删掉”“刻意别开视线”等微动作外化。' },
+          { id: 'ck-3', done: true, title: '频道错位对话（鸡同鸭讲 + 谈判思维）', desc: '把补课、带饭、买东西聊成筹码谈判；一方刚要煽情或严肃，另一方立刻用高考分数、省钱逻辑或番剧梗强行歪楼，临门泄气产笑点。' },
+          { id: 'ck-4', done: false, title: '刚性校园规则做合法盾牌', desc: '所有男女主高频独处都挂靠在“补课提分、月考冲刺、错题笔记整理”上，贴合国内高中生态，既真实又有安全合规的叙事外壳。' },
+          { id: 'ck-5', done: false, title: '副本冲突兑现为长期契约', desc: '每次假期/校外副业事件结束前，顺手把未完的承诺或新目标写成回校后的硬日程，彻底杜绝转场断档与平淡水文。' }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let activeTab = 'core';
+    let pendingModalAction = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.meta && Array.isArray(parsed.volumes)) {
+            if (!parsed.currentDraft) {
+              parsed.currentDraft = createInitialData().currentDraft;
+            }
+            if (!parsed.baibaiBook) {
+              parsed.baibaiBook = createInitialData().baibaiBook;
+            }
+            if (typeof parsed.accessPin !== 'string') {
+              parsed.accessPin = '';
+            }
+            return parsed;
+          }
+        }
+      } catch (e) {
+        // Fallback silently in sandboxed environments
+      }
+      return createInitialData();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors in restricted iframes
+      }
+      const badge = document.getElementById('saveIndicator');
+      if (badge) {
+        badge.textContent = '已保存 · ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      }
+      renderStats();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function openModal(title, desc, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalDesc').textContent = desc;
+      pendingModalAction = onConfirm;
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+      pendingModalAction = null;
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderStats() {
+      const totalBeats = state.volumes.reduce((sum, v) => sum + (v.beats ? v.beats.length : 0), 0);
+      const pendingVols = state.volumes.filter(v => v.status !== '已定稿').length;
+      document.getElementById('headerTitle').textContent = state.meta.title || '轻小说大纲工作台';
+      document.getElementById('statsBar').innerHTML = `
+        <span><strong>${state.characters.length}</strong> 角色</span>
+        <span><strong>${state.volumes.length}</strong> 卷 / <strong>${totalBeats}</strong> 节点</span>
+        <span><strong>${state.chapters.length}</strong> 细纲</span>
+        <span><strong>${state.foreshadows.length}</strong> 伏笔</span>
+        <span class="hidden md:inline text-indigo-600">当前章：${countWords(state.currentDraft?.content || '')} 字</span>
+        <span class="hidden md:inline text-amber-600">待定卷：${pendingVols}</span>
+      `;
+    }
+
+    function renderCore() {
+      const m = state.meta;
+      document.getElementById('panel-core').innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">作品定位与故事五要素引擎</h2>
+              <p class="text-xs text-slate-500 mt-0.5">所有文本框均可直接点击修改，改完后点右上角“复制 Markdown”即可发回继续迭代</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">实时编辑模式</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">暂定书名</label>
+              <input data-meta="title" type="text" value="${esc(m.title)}" class="editable-area w-full px-3 py-2 text-sm rounded-xl border border-stone-200 bg-stone-50/50 font-semibold text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">目标体量</label>
+              <input data-meta="targetLength" type="text" value="${esc(m.targetLength)}" class="editable-area w-full px-3 py-2 text-sm rounded-xl border border-stone-200 bg-stone-50/50 text-slate-800" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">题材与核心标签</label>
+              <input data-meta="genre" type="text" value="${esc(m.genre)}" class="editable-area w-full px-3 py-2 text-sm rounded-xl border border-stone-200 bg-stone-50/50 text-slate-800" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">一句话核心卖点（Logline）</label>
+            <textarea data-meta="logline" rows="3" class="editable-area w-full px-3 py-2 text-sm rounded-xl border border-stone-200 bg-stone-50/50 leading-relaxed">${esc(m.logline)}</textarea>
+          </div>
+
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-4 space-y-2">
+            <div class="flex items-center gap-2 text-amber-800 font-semibold text-sm">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>开篇核心题眼：男主拒绝告白时的“极端牺牲拷问”（待你反复打磨）</span>
+            </div>
+            <textarea data-meta="openingQuestion" rows="3" class="editable-area w-full px-3 py-2 text-sm rounded-lg border border-amber-200 bg-white leading-relaxed">${esc(m.openingQuestion)}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-stone-200 p-4 bg-stone-50/40 space-y-2">
+              <label class="flex items-center gap-1.5 text-xs font-bold text-indigo-700">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                <span>明线：提分考大学（合规盾牌 + 升级进度条）</span>
+              </label>
+              <textarea data-meta="mainLine" rows="4" class="editable-area w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-white leading-relaxed">${esc(m.mainLine)}</textarea>
+            </div>
+            <div class="rounded-xl border border-stone-200 p-4 bg-stone-50/40 space-y-2">
+              <label class="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                <i data-lucide="coins" class="w-4 h-4"></i>
+                <span>副线：合法轻度赚小钱/副业（校外破圈 + 群像生成器）</span>
+              </label>
+              <textarea data-meta="subLine" rows="4" class="editable-area w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-white leading-relaxed">${esc(m.subLine)}</textarea>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-rose-200/80 bg-rose-50/40 p-4 space-y-2">
+            <label class="flex items-center gap-1.5 text-xs font-bold text-rose-700">
+              <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+              <span>终局首尾扣题（从“拷问别人”到“献出生命”）</span>
+            </label>
+            <textarea data-meta="endingHook" rows="3" class="editable-area w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-white leading-relaxed">${esc(m.endingHook)}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCharacters() {
+      const cards = state.characters.map((c, idx) => `
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-3" data-char-idx="${idx}">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <input data-char-field="name" data-idx="${idx}" type="text" value="${esc(c.name)}" class="editable-area font-bold text-slate-900 text-sm sm:text-base px-2.5 py-1 rounded-lg border border-transparent hover:border-stone-200 bg-transparent flex-1 min-w-[160px]" />
+              <input data-char-field="role" data-idx="${idx}" type="text" value="${esc(c.role)}" class="editable-area text-xs font-medium text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100 w-44" />
+            </div>
+            <button type="button" data-action="delete-char" data-idx="${idx}" class="text-xs text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition" title="删除角色">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">表层标签（第一印象）</label>
+              <textarea data-char-field="surfaceTag" data-idx="${idx}" rows="2" class="editable-area w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-stone-50/40">${esc(c.surfaceTag)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-rose-600 mb-1">隐藏底色 / 反差软肋</label>
+              <textarea data-char-field="hiddenFlaw" data-idx="${idx}" rows="2" class="editable-area w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-stone-50/40">${esc(c.hiddenFlaw)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-700 mb-1">现实动机（绝不围着恋爱硬转）</label>
+              <textarea data-char-field="motivation" data-idx="${idx}" rows="2" class="editable-area w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-stone-50/40">${esc(c.motivation)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-indigo-700 mb-1">成长弧光 / 关系演变</label>
+              <textarea data-char-field="arc" data-idx="${idx}" rows="2" class="editable-area w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-stone-50/40">${esc(c.arc)}</textarea>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('panel-characters').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">人物与“错位动机”矩阵</h2>
+            <p class="text-xs text-slate-500 mt-0.5">借鉴《她们不正常》的核心设计：让每个角色拥有互不相同的现实 KPI 与反差软肋，同框即自然产戏</p>
+          </div>
+          <button id="btnAddChar" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>新增角色</span>
+          </button>
+        </div>
+        <div class="space-y-4">${cards}</div>
+      `;
+    }
+
+    function renderVolumes() {
+      const statusColors = {
+        '已定稿': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        '待细化': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        '待填充': 'bg-amber-50 text-amber-700 border-amber-200',
+        '待定终局': 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+
+      const volHtml = state.volumes.map((v, vIdx) => {
+        const badgeCls = statusColors[v.status] || 'bg-stone-100 text-slate-700 border-stone-200';
+        const beatsHtml = v.beats.map((b, bIdx) => `
+          <div class="flex items-start gap-2 bg-stone-50/80 border border-stone-200 rounded-xl p-3">
+            <div class="flex flex-col gap-1 shrink-0 pt-0.5">
+              <button type="button" data-action="move-beat-up" data-vidx="${vIdx}" data-bidx="${bIdx}" class="p-1 rounded hover:bg-stone-200 text-slate-400 hover:text-slate-700 ${bIdx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="上移">
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-action="move-beat-down" data-vidx="${vIdx}" data-bidx="${bIdx}" class="p-1 rounded hover:bg-stone-200 text-slate-400 hover:text-slate-700 ${bIdx === v.beats.length - 1 ? 'opacity-30 pointer-events-none' : ''}" title="下移">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="flex-1 space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-400">#${bIdx + 1}</span>
+                <input data-beat-field="tag" data-vidx="${vIdx}" data-bidx="${bIdx}" type="text" value="${esc(b.tag)}" class="editable-area text-xs font-medium px-2 py-0.5 rounded-md bg-white border border-stone-200 text-indigo-700 w-28" />
+              </div>
+              <textarea data-beat-field="text" data-vidx="${vIdx}" data-bidx="${bIdx}" rows="2" class="editable-area w-full px-2.5 py-1.5 text-sm rounded-lg border border-stone-200 bg-white leading-relaxed">${esc(b.text)}</textarea>
+            </div>
+            <button type="button" data-action="delete-beat" data-vidx="${vIdx}" data-bidx="${bIdx}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" title="删除节点">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+              <div class="flex-1 min-w-[220px] space-y-1">
+                <input data-vol-field="title" data-vidx="${vIdx}" type="text" value="${esc(v.title)}" class="editable-area w-full font-bold text-slate-900 text-base px-2 py-1 rounded-lg border border-transparent hover:border-stone-200" />
+                <input data-vol-field="stage" data-vidx="${vIdx}" type="text" value="${esc(v.stage)}" class="editable-area w-full text-xs text-slate-500 px-2 py-0.5 rounded-lg border border-transparent hover:border-stone-200" />
+              </div>
+              <div class="flex items-center gap-2">
+                <select data-vol-field="status" data-vidx="${vIdx}" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border ${badgeCls} cursor-pointer">
+                  <option value="待填充" ${v.status === '待填充' ? 'selected' : ''}>待填充</option>
+                  <option value="待细化" ${v.status === '待细化' ? 'selected' : ''}>待细化</option>
+                  <option value="待定终局" ${v.status === '待定终局' ? 'selected' : ''}>待定终局</option>
+                  <option value="已定稿" ${v.status === '已定稿' ? 'selected' : ''}>已定稿</option>
+                </select>
+                <button type="button" data-action="delete-vol" data-vidx="${vIdx}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="删除此卷">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">本卷核心目标</label>
+                <textarea data-vol-field="goal" data-vidx="${vIdx}" rows="2" class="editable-area w-full px-3 py-2 text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(v.goal)}</textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-indigo-700 mb-1">可借鉴的叙事引擎（来自拆书）</label>
+                <textarea data-vol-field="anchorBorrow" data-vidx="${vIdx}" rows="2" class="editable-area w-full px-3 py-2 text-sm rounded-xl border border-indigo-100 bg-indigo-50/30">${esc(v.anchorBorrow)}</textarea>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">关键剧情节点（可增删、可上下调序）</span>
+                <button type="button" data-action="add-beat" data-vidx="${vIdx}" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2.5 py-1 rounded-lg hover:bg-indigo-50 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>新增节点</span>
+                </button>
+              </div>
+              <div class="space-y-2">${beatsHtml}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('panel-volumes').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">四卷百万字长篇大纲骨架</h2>
+            <p class="text-xs text-slate-500 mt-0.5">按高二上 → 高二下 → 暑假副本/高三上 → 高三下终局铺开，每卷预留了随时增删改的事件节点</p>
+          </div>
+          <button id="btnAddVol" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+            <span>新增分卷</span>
+          </button>
+        </div>
+        <div class="space-y-5">${volHtml}</div>
+      `;
+    }
+
+    function renderChapters() {
+      const chHtml = state.chapters.map((ch, idx) => `
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+              <input data-ch-field="num" data-idx="${idx}" type="text" value="${esc(ch.num)}" class="editable-area w-20 text-center font-bold text-xs text-indigo-700 bg-indigo-50 px-2 py-1.5 rounded-lg border border-indigo-100" />
+              <input data-ch-field="title" data-idx="${idx}" type="text" value="${esc(ch.title)}" class="editable-area flex-1 font-bold text-slate-900 text-sm sm:text-base px-2.5 py-1 rounded-lg border border-transparent hover:border-stone-200" />
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-action="move-ch-up" data-idx="${idx}" class="p-1.5 rounded-lg text-slate-400 hover:bg-stone-100 ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="上移">
+                <i data-lucide="arrow-up" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-action="move-ch-down" data-idx="${idx}" class="p-1.5 rounded-lg text-slate-400 hover:bg-stone-100 ${idx === state.chapters.length - 1 ? 'opacity-30 pointer-events-none' : ''}" title="下移">
+                <i data-lucide="arrow-down" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-action="delete-ch" data-idx="${idx}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="删除章纲">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">本章核心剧情与节奏推进</label>
+            <textarea data-ch-field="summary" data-idx="${idx}" rows="3" class="editable-area w-full px-3 py-2 text-sm rounded-xl border border-stone-200 bg-stone-50/40 leading-relaxed">${esc(ch.summary)}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-indigo-700 mb-1">信息差（作者/女主 vs. 男主）</label>
+              <textarea data-ch-field="infoGap" data-idx="${idx}" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(ch.infoGap)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-rose-600 mb-1">本章标价（主角付出的代价/阻力）</label>
+              <textarea data-ch-field="cost" data-idx="${idx}" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(ch.cost)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-700 mb-1">章末新债 / 强期待钩子</label>
+              <textarea data-ch-field="hook" data-idx="${idx}" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-amber-200 bg-amber-50/40">${esc(ch.hook)}</textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <span class="text-xs font-semibold text-slate-500 shrink-0">行文技法提示：</span>
+            <input data-ch-field="craftTag" data-idx="${idx}" type="text" value="${esc(ch.craftTag)}" class="editable-area flex-1 text-xs px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50/50 text-slate-700" />
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('panel-chapters').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">黄金三章 & 滚动章纲细纲</h2>
+            <p class="text-xs text-slate-500 mt-0.5">每章强制包含“信息差 + 主角代价 + 章末钩子”三要素，杜绝平淡水章，支持随时往后扩充第 4–20 章</p>
+          </div>
+          <button id="btnAddCh" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs">
+            <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+            <span>新增章纲</span>
+          </button>
+        </div>
+        <div class="space-y-4">${chHtml}</div>
+      `;
+    }
+
+    function renderForeshadow() {
+      const rows = state.foreshadows.map((f, idx) => `
+        <div class="bg-white rounded-xl border border-stone-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input data-fs-field="clue" data-idx="${idx}" type="text" value="${esc(f.clue)}" class="editable-area flex-1 font-bold text-sm text-slate-900 px-2 py-1 rounded-lg border border-transparent hover:border-stone-200 min-w-[200px]" />
+            <div class="flex items-center gap-2">
+              <input data-fs-field="status" data-idx="${idx}" type="text" value="${esc(f.status)}" class="editable-area text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 w-24 text-center" />
+              <button type="button" data-action="delete-fs" data-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50" title="删除伏笔">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-rose-600 mb-1">作者真相（严格防剧透）</label>
+              <textarea data-fs-field="authorTruth" data-idx="${idx}" rows="2" class="editable-area w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50/40">${esc(f.authorTruth)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">读者前期已知（表面误导）</label>
+              <textarea data-fs-field="readerKnown" data-idx="${idx}" rows="2" class="editable-area w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50/40">${esc(f.readerKnown)}</textarea>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+            <label class="flex items-center gap-1.5">
+              <span class="font-semibold">埋设：</span>
+              <input data-fs-field="plantAt" data-idx="${idx}" type="text" value="${esc(f.plantAt)}" class="editable-area px-2 py-1 rounded border border-stone-200 bg-stone-50/50 w-36" />
+            </label>
+            <label class="flex items-center gap-1.5">
+              <span class="font-semibold">回收：</span>
+              <input data-fs-field="payoffAt" data-idx="${idx}" type="text" value="${esc(f.payoffAt)}" class="editable-area px-2 py-1 rounded border border-stone-200 bg-stone-50/50 w-36" />
+            </label>
+          </div>
+        </div>
+      `).join('');
+
+      const checks = state.craftChecklist.map((ck, idx) => `
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border ${ck.done ? 'bg-emerald-50/50 border-emerald-200' : 'bg-white border-stone-200'} cursor-pointer transition">
+          <input type="checkbox" data-ck-idx="${idx}" ${ck.done ? 'checked' : ''} class="mt-1 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          <div class="min-w-0">
+            <div class="text-sm font-semibold ${ck.done ? 'text-emerald-900' : 'text-slate-900'}">${esc(ck.title)}</div>
+            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${esc(ck.desc)}</p>
+          </div>
+        </label>
+      `).join('');
+
+      document.getElementById('panel-foreshadow').innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">双时间线伏笔账本（作者真相 vs. 读者已知）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">严格隔离暗线真相与前台表象，防止写到中段提前漏底或遗忘回收</p>
+            </div>
+            <button id="btnAddFs" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs">
+              <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+              <span>新增伏笔</span>
+            </button>
+          </div>
+          <div class="space-y-3">${rows}</div>
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">《她们不正常》可迁移行文技法检查表</h2>
+            <p class="text-xs text-slate-500 mt-0.5">勾选你决定沿用到自己正文里的写法原则（只学技法与节奏，不抄具体桥段）</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${checks}</div>
+        </div>
+      `;
+    }
+
+    function countWords(text) {
+      return String(text || '').replace(/\s+/g, '').length;
+    }
+
+    function countParagraphs(text) {
+      return String(text || '').split(/\n+/).filter(l => l.trim().length > 0).length;
+    }
+
+    function renderDraft() {
+      const d = state.currentDraft || createInitialData().currentDraft;
+      const wc = countWords(d.content);
+      const pc = countParagraphs(d.content);
+      document.getElementById('panel-draft').innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">当前章节正文打磨区（仅放当前章）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">只保留当前正在修改的一章，轻快不卡顿；改完确认后复制发给我即可定稿入云并同步柏宝书</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="btnCopyDraft" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-xs">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>复制当前章（确认入云）</span>
+              </button>
+              <button id="btnDownloadDraft" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-stone-300 hover:bg-stone-50 transition">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                <span>导出本章 .md</span>
+              </button>
+              <button id="btnClearDraft" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="清空以准备下一章">
+                <i data-lucide="eraser" class="w-4 h-4"></i>
+                <span>切下一章</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">章节号</label>
+              <input data-draft-field="num" type="text" value="${esc(d.num)}" class="editable-area w-full px-3 py-2 text-sm font-bold text-indigo-700 rounded-xl border border-stone-200 bg-indigo-50/40" />
+            </div>
+            <div class="md:col-span-7">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">章节标题</label>
+              <input data-draft-field="title" type="text" value="${esc(d.title)}" class="editable-area w-full px-3 py-2 text-sm font-bold text-slate-900 rounded-xl border border-stone-200 bg-stone-50/50" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">当前状态</label>
+              <select data-draft-field="status" class="editable-area w-full px-3 py-2 text-sm font-medium rounded-xl border border-stone-200 bg-white text-slate-700 cursor-pointer">
+                <option value="打磨中" ${d.status === '打磨中' ? 'selected' : ''}>打磨中</option>
+                <option value="待确认入云" ${d.status === '待确认入云' ? 'selected' : ''}>待确认入云</option>
+                <option value="已入云端 · 可继续微调" ${d.status === '已入云端 · 可继续微调' ? 'selected' : ''}>已入云端 · 可继续微调</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">本章修改备注（随正文一起复制给我，方便我按你的意图同步改柏宝书）</label>
+            <input data-draft-field="notes" type="text" value="${esc(d.notes)}" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-amber-50/40 text-slate-700" />
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-semibold text-slate-700">正文内容（Markdown 格式，直接编辑）</span>
+              <span id="draftMetrics">有效字数：<strong>${wc}</strong> 字 ｜ 段落数：<strong>${pc}</strong> 段</span>
+            </div>
+            <textarea data-draft-field="content" rows="24" class="editable-area w-full px-4 py-3.5 text-sm sm:text-base rounded-2xl border border-stone-200 bg-stone-50/30 leading-8 text-slate-800">${esc(d.content)}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBaibai() {
+      const bb = state.baibaiBook || createInitialData().baibaiBook;
+      const ps = bb.protagonistState;
+
+      const leavesHtml = bb.leaves.map((lf, idx) => `
+        <div class="bg-stone-50/70 rounded-xl border border-stone-200 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input data-leaf-field="chapter" data-idx="${idx}" type="text" value="${esc(lf.chapter)}" class="editable-area flex-1 font-bold text-sm text-indigo-800 px-2 py-1 rounded-lg bg-white border border-stone-200 min-w-[200px]" />
+            <div class="flex items-center gap-2">
+              <input data-leaf-field="time" data-idx="${idx}" type="text" value="${esc(lf.time)}" class="editable-area text-xs text-slate-600 px-2 py-1 rounded-lg bg-white border border-stone-200 w-64" />
+              <button type="button" data-action="delete-leaf" data-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50" title="删除叶子"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">硬事实摘要（禁元话语）</label>
+            <textarea data-leaf-field="facts" data-idx="${idx}" rows="4" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-stone-200 bg-white leading-relaxed">${esc(lf.facts)}</textarea>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-rose-600 mb-1">慢热关系变动（合并时严禁丢弃）</label>
+              <textarea data-leaf-field="relationDelta" data-idx="${idx}" rows="2" class="editable-area w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 bg-white">${esc(lf.relationDelta)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-700 mb-1">章末未结悬念</label>
+              <textarea data-leaf-field="openHooks" data-idx="${idx}" rows="2" class="editable-area w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 bg-white">${esc(lf.openHooks)}</textarea>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const npcHtml = bb.npcProfiles.map((n, idx) => `
+        <div class="bg-white rounded-xl border border-stone-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 border-b border-stone-100 pb-2">
+            <input data-npc-field="name" data-idx="${idx}" type="text" value="${esc(n.name)}" class="editable-area font-bold text-sm text-slate-900 px-2 py-1 rounded-lg border border-transparent hover:border-stone-200 flex-1" />
+            <button type="button" data-action="delete-npc" data-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50" title="删除档案"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">外在态度（1-5档）</label>
+              <input data-npc-field="outer" data-idx="${idx}" type="text" value="${esc(n.outer)}" class="editable-area w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-rose-600 mb-1">内心好感（1-5档 · 严格遮蔽）</label>
+              <input data-npc-field="inner" data-idx="${idx}" type="text" value="${esc(n.inner)}" class="editable-area w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-700 mb-1">当前状态（全文覆盖 · 离场同步）</label>
+              <textarea data-npc-field="status" data-idx="${idx}" rows="2" class="editable-area w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50/40">${esc(n.status)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-indigo-700 mb-1">对主角的了解清单（防信息差串台）</label>
+              <textarea data-npc-field="knowledge" data-idx="${idx}" rows="2" class="editable-area w-full px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50/40">${esc(n.knowledge)}</textarea>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('panel-baibai').innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">柏宝书 · 主角当前状态卡（全文覆盖区）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">借鉴 ST-BaiBai-Book 架构，所有数据随右上角“导出存档 / 导入存档”一键单文件同步</p>
+            </div>
+            <input data-bb-field="currentAnchor" type="text" value="${esc(bb.currentAnchor)}" class="editable-area text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-full border border-indigo-100 w-72" />
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">绝对/相对时间轴</label>
+              <input data-ps-field="timeAxis" type="text" value="${esc(ps.timeAxis)}" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-indigo-700 mb-1">学业进度（明线）</label>
+              <input data-ps-field="academic" type="text" value="${esc(ps.academic)}" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-rose-600 mb-1">现实压力 / 标价</label>
+              <textarea data-ps-field="pressure" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(ps.pressure)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-700 mb-1">轻副业 / 财务进度（副线）</label>
+              <textarea data-ps-field="sideHustle" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(ps.sideHustle)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">随身关键物品</label>
+              <textarea data-ps-field="items" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(ps.items)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-700 mb-1">当前待办与契约</label>
+              <textarea data-ps-field="pending" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(ps.pending)}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">摘要森林（L2 卷 → L1 单元 → L0 单章叶子）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">每章定稿追加一片叶子，每 10 章向上合并单元总结</p>
+            </div>
+            <button id="btnAddLeaf" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>新增叶子</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">L2 卷级总览</label>
+              <textarea data-bb-field="volumeSummary" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(bb.volumeSummary)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">L1 单元合并层（每 10 章合并）</label>
+              <textarea data-bb-field="unitSummary" rows="2" class="editable-area w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-stone-50/40">${esc(bb.unitSummary)}</textarea>
+            </div>
+          </div>
+          <div class="space-y-3">${leavesHtml}</div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">人物双轴好感与了解清单</h2>
+              <p class="text-xs text-slate-500 mt-0.5">记录每个 NPC 的外在态度 vs 内心好感，以及各自掌握的信息差</p>
+            </div>
+            <button id="btnAddNpc" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>新增人物档案</span>
+            </button>
+          </div>
+          <div class="space-y-3">${npcHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderStats();
+      renderCore();
+      renderCharacters();
+      renderVolumes();
+      renderChapters();
+      renderForeshadow();
+      renderDraft();
+      renderBaibai();
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('#tabNav .tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      ['core', 'characters', 'volumes', 'chapters', 'foreshadow', 'draft', 'baibai'].forEach(t => {
+        const panel = document.getElementById('panel-' + t);
+        if (panel) panel.classList.toggle('hidden', t !== tab);
+      });
+    }
+
+    function generateMarkdown() {
+      const m = state.meta;
+      let md = `# ${m.title}\n\n`;
+      md += `- **题材定位**：${m.genre}\n`;
+      md += `- **目标篇幅**：${m.targetLength}\n\n`;
+      md += `## 一、核心卖点与题眼\n\n`;
+      md += `**一句话梗概**：${m.logline}\n\n`;
+      md += `**开篇极端拷问台词**：\n> ${m.openingQuestion}\n\n`;
+      md += `**明线（提分考大学）**：${m.mainLine}\n\n`;
+      md += `**副线（轻度赚小钱/副业）**：${m.subLine}\n\n`;
+      md += `**终局首尾扣题**：${m.endingHook}\n\n`;
+
+      md += `## 二、核心人物与错位动机\n\n`;
+      state.characters.forEach(c => {
+        md += `### ${c.name}（${c.role}）\n`;
+        md += `- **表层标签**：${c.surfaceTag}\n`;
+        md += `- **隐藏底色/软肋**：${c.hiddenFlaw}\n`;
+        md += `- **现实动机**：${c.motivation}\n`;
+        md += `- **成长弧光**：${c.arc}\n\n`;
+      });
+
+      md += `## 三、分卷长篇大纲\n\n`;
+      state.volumes.forEach(v => {
+        md += `### ${v.title}（${v.status}）\n`;
+        md += `- **时间阶段**：${v.stage}\n`;
+        md += `- **本卷核心目标**：${v.goal}\n`;
+        md += `- **借鉴叙事引擎**：${v.anchorBorrow}\n`;
+        v.beats.forEach((b, i) => {
+          md += `  ${i + 1}. **[${b.tag}]** ${b.text}\n`;
+        });
+        md += `\n`;
+      });
+
+      md += `## 四、黄金三章及滚动细纲\n\n`;
+      state.chapters.forEach(ch => {
+        md += `### ${ch.num} ${ch.title}\n`;
+        md += `- **剧情推进**：${ch.summary}\n`;
+        md += `- **信息差**：${ch.infoGap}\n`;
+        md += `- **本章代价**：${ch.cost}\n`;
+        md += `- **章末钩子**：${ch.hook}\n`;
+        md += `- **技法提示**：${ch.craftTag}\n\n`;
+      });
+
+      md += `## 五、双时间线伏笔账本\n\n`;
+      md += `| 伏笔线索 | 作者真相 | 读者前期已知 | 埋设位置 | 回收位置 | 类别 |\n`;
+      md += `| :--- | :--- | :--- | :--- | :--- | :--- |\n`;
+      state.foreshadows.forEach(f => {
+        const clean = s => String(s || '').replace(/\|/g, '｜').replace(/\n/g, ' ');
+        md += `| ${clean(f.clue)} | ${clean(f.authorTruth)} | ${clean(f.readerKnown)} | ${clean(f.plantAt)} | ${clean(f.payoffAt)} | ${clean(f.status)} |\n`;
+      });
+
+      const chosen = state.craftChecklist.filter(c => c.done);
+      md += `\n## 六、已勾选沿用的行文技法\n\n`;
+      chosen.forEach(c => {
+        md += `- **${c.title}**：${c.desc}\n`;
+      });
+      return md;
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已复制完整 Markdown，可直接发回继续修改')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已复制完整 Markdown，可直接发回继续修改');
+      } catch (e) {
+        showToast('复制失败，请点击“导出 .md”下载文件');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Event Delegation
+    document.getElementById('tabNav').addEventListener('click', e => {
+      const btn = e.target.closest('[data-tab]');
+      if (btn) switchTab(btn.dataset.tab);
+    });
+
+    document.getElementById('btnCopyMd').addEventListener('click', () => copyText(generateMarkdown()));
+    document.getElementById('btnDownloadMd').addEventListener('click', () => {
+      downloadFile('轻小说大纲_可迭代版.md', generateMarkdown(), 'text/markdown;charset=utf-8');
+      showToast('已导出 Markdown 文件');
+    });
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      downloadFile(`轻小说项目存档_${state.currentDraft?.num || '最新'}.json`, JSON.stringify(state, null, 2), 'application/json;charset=utf-8');
+      showToast('已导出 JSON 备份');
+    });
+    document.getElementById('inputImportJson').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.meta || !Array.isArray(parsed.volumes)) throw new Error('Invalid');
+          state = parsed;
+          saveState();
+          renderAll();
+          showToast('已成功导入大纲备份');
+        } catch (err) {
+          showToast('备份文件格式不正确，导入失败');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      openModal('重置为初始大纲', '这会清空你当前的本地修改并恢复为初始大纲模板，确定继续吗？', () => {
+        state = createInitialData();
+        saveState();
+        renderAll();
+        showToast('已重置为初始大纲');
+      });
+    });
+
+    document.getElementById('modalCancel').addEventListener('click', closeModal);
+    document.getElementById('modalConfirm').addEventListener('click', () => {
+      if (typeof pendingModalAction === 'function') pendingModalAction();
+      closeModal();
+    });
+    document.getElementById('modalBackdrop').addEventListener('click', e => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    // Live input edits across all tabs
+    document.querySelector('main').addEventListener('input', e => {
+      const el = e.target;
+      if (el.dataset.meta) {
+        state.meta[el.dataset.meta] = el.value;
+        saveState();
+      } else if (el.dataset.charField) {
+        state.characters[Number(el.dataset.idx)][el.dataset.charField] = el.value;
+        saveState();
+      } else if (el.dataset.volField) {
+        state.volumes[Number(el.dataset.vidx)][el.dataset.volField] = el.value;
+        saveState();
+      } else if (el.dataset.beatField) {
+        state.volumes[Number(el.dataset.vidx)].beats[Number(el.dataset.bidx)][el.dataset.beatField] = el.value;
+        saveState();
+      } else if (el.dataset.chField) {
+        state.chapters[Number(el.dataset.idx)][el.dataset.chField] = el.value;
+        saveState();
+      } else if (el.dataset.fsField) {
+        state.foreshadows[Number(el.dataset.idx)][el.dataset.fsField] = el.value;
+        saveState();
+      } else if (el.dataset.bbField) {
+        state.baibaiBook[el.dataset.bbField] = el.value;
+        saveState();
+      } else if (el.dataset.psField) {
+        state.baibaiBook.protagonistState[el.dataset.psField] = el.value;
+        saveState();
+      } else if (el.dataset.leafField) {
+        state.baibaiBook.leaves[Number(el.dataset.idx)][el.dataset.leafField] = el.value;
+        saveState();
+      } else if (el.dataset.npcField) {
+        state.baibaiBook.npcProfiles[Number(el.dataset.idx)][el.dataset.npcField] = el.value;
+        saveState();
+      } else if (el.dataset.draftField) {
+        state.currentDraft[el.dataset.draftField] = el.value;
+        saveState();
+        if (el.dataset.draftField === 'content') {
+          const metrics = document.getElementById('draftMetrics');
+          if (metrics) {
+            metrics.innerHTML = `有效字数：<strong>${countWords(el.value)}</strong> 字 ｜ 段落数：<strong>${countParagraphs(el.value)}</strong> 段`;
+          }
+        }
+      }
+    });
+
+    document.querySelector('main').addEventListener('change', e => {
+      const el = e.target;
+      if (el.dataset.volField === 'status') {
+        state.volumes[Number(el.dataset.vidx)].status = el.value;
+        saveState();
+        renderVolumes();
+        if (window.lucide) window.lucide.createIcons();
+      } else if (el.dataset.ckIdx !== undefined) {
+        state.craftChecklist[Number(el.dataset.ckIdx)].done = el.checked;
+        saveState();
+        renderForeshadow();
+        if (window.lucide) window.lucide.createIcons();
+      } else if (el.dataset.draftField === 'status') {
+        state.currentDraft.status = el.value;
+        saveState();
+      }
+    });
+
+    document.querySelector('main').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const id = btn.id;
+      const action = btn.dataset.action;
+
+      if (id === 'btnAddChar') {
+        state.characters.push({
+          id: 'char-' + Date.now(),
+          name: '新角色（待命名）',
+          role: '配角 · 待定定位',
+          surfaceTag: '',
+          hiddenFlaw: '',
+          motivation: '',
+          arc: ''
+        });
+        saveState();
+        renderCharacters();
+        if (window.lucide) window.lucide.createIcons();
+        showToast('已新增角色卡片');
+      } else if (action === 'delete-char') {
+        const idx = Number(btn.dataset.idx);
+        openModal('删除角色', `确定删除“${state.characters[idx].name}”吗？`, () => {
+          state.characters.splice(idx, 1);
+          saveState();
+          renderCharacters();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      } else if (id === 'btnAddVol') {
+        state.volumes.push({
+          id: 'vol-' + Date.now(),
+          title: `第${state.volumes.length + 1}卷：待定卷名`,
+          stage: '时间阶段待定',
+          status: '待填充',
+          goal: '',
+          anchorBorrow: '',
+          beats: [{ id: 'b-' + Date.now(), tag: '新节点', text: '' }]
+        });
+        saveState();
+        renderVolumes();
+        if (window.lucide) window.lucide.createIcons();
+        showToast('已新增分卷');
+      } else if (action === 'delete-vol') {
+        const vIdx = Number(btn.dataset.vidx);
+        openModal('删除分卷', `确定删除“${state.volumes[vIdx].title}”吗？`, () => {
+          state.volumes.splice(vIdx, 1);
+          saveState();
+          renderVolumes();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      } else if (action === 'add-beat') {
+        const vIdx = Number(btn.dataset.vidx);
+        state.volumes[vIdx].beats.push({ id: 'b-' + Date.now(), tag: '新事件', text: '' });
+        saveState();
+        renderVolumes();
+        if (window.lucide) window.lucide.createIcons();
+      } else if (action === 'delete-beat') {
+        const vIdx = Number(btn.dataset.vidx);
+        const bIdx = Number(btn.dataset.bidx);
+        state.volumes[vIdx].beats.splice(bIdx, 1);
+        saveState();
+        renderVolumes();
+        if (window.lucide) window.lucide.createIcons();
+      } else if (action === 'move-beat-up') {
+        const vIdx = Number(btn.dataset.vidx);
+        const bIdx = Number(btn.dataset.bidx);
+        if (bIdx > 0) {
+          const arr = state.volumes[vIdx].beats;
+          [arr[bIdx - 1], arr[bIdx]] = [arr[bIdx], arr[bIdx - 1]];
+          saveState();
+          renderVolumes();
+          if (window.lucide) window.lucide.createIcons();
+        }
+      } else if (action === 'move-beat-down') {
+        const vIdx = Number(btn.dataset.vidx);
+        const bIdx = Number(btn.dataset.bidx);
+        const arr = state.volumes[vIdx].beats;
+        if (bIdx < arr.length - 1) {
+          [arr[bIdx + 1], arr[bIdx]] = [arr[bIdx], arr[bIdx + 1]];
+          saveState();
+          renderVolumes();
+          if (window.lucide) window.lucide.createIcons();
+        }
+      } else if (id === 'btnAddCh') {
+        const nextNum = state.chapters.length + 1;
+        state.chapters.push({
+          id: 'ch-' + Date.now(),
+          num: `第${nextNum}章`,
+          title: '待定章名',
+          summary: '',
+          infoGap: '',
+          cost: '',
+          hook: '',
+          craftTag: ''
+        });
+        saveState();
+        renderChapters();
+        if (window.lucide) window.lucide.createIcons();
+        showToast(`已新增第${nextNum}章细纲`);
+      } else if (action === 'delete-ch') {
+        const idx = Number(btn.dataset.idx);
+        openModal('删除章纲', `确定删除“${state.chapters[idx].num} ${state.chapters[idx].title}”吗？`, () => {
+          state.chapters.splice(idx, 1);
+          saveState();
+          renderChapters();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      } else if (action === 'move-ch-up') {
+        const idx = Number(btn.dataset.idx);
+        if (idx > 0) {
+          [state.chapters[idx - 1], state.chapters[idx]] = [state.chapters[idx], state.chapters[idx - 1]];
+          saveState();
+          renderChapters();
+          if (window.lucide) window.lucide.createIcons();
+        }
+      } else if (action === 'move-ch-down') {
+        const idx = Number(btn.dataset.idx);
+        if (idx < state.chapters.length - 1) {
+          [state.chapters[idx + 1], state.chapters[idx]] = [state.chapters[idx], state.chapters[idx + 1]];
+          saveState();
+          renderChapters();
+          if (window.lucide) window.lucide.createIcons();
+        }
+      } else if (id === 'btnAddFs') {
+        state.foreshadows.push({
+          id: 'fs-' + Date.now(),
+          clue: '新伏笔线索',
+          authorTruth: '',
+          readerKnown: '',
+          plantAt: '待定',
+          payoffAt: '待定',
+          status: '新伏笔'
+        });
+        saveState();
+        renderForeshadow();
+        if (window.lucide) window.lucide.createIcons();
+        showToast('已新增伏笔条目');
+      } else if (action === 'delete-fs') {
+        const idx = Number(btn.dataset.idx);
+        state.foreshadows.splice(idx, 1);
+        saveState();
+        renderForeshadow();
+        if (window.lucide) window.lucide.createIcons();
+      } else if (id === 'btnCopyDraft') {
+        const d = state.currentDraft;
+        const md = `# ${d.num} ${d.title}\n\n` + (d.notes ? `> 修改备注：${d.notes}\n\n` : '') + d.content;
+        copyText(md);
+      } else if (id === 'btnDownloadDraft') {
+        const d = state.currentDraft;
+        const md = `# ${d.num} ${d.title}\n\n` + d.content;
+        downloadFile(`${d.num}_${d.title || '正文'}.md`, md, 'text/markdown;charset=utf-8');
+        showToast('已导出当前章 Markdown 文件');
+      } else if (id === 'btnClearDraft') {
+        openModal('切换下一章', '清空当前正文编辑区以准备下一章（确认当前章已发给我入云端后再清空），确定继续吗？', () => {
+          state.currentDraft = {
+            num: '第二章',
+            title: '待定章名',
+            status: '打磨中',
+            notes: '',
+            content: ''
+          };
+          saveState();
+          renderDraft();
+          if (window.lucide) window.lucide.createIcons();
+          showToast('已清空正文区，可开始下一章');
+        });
+      } else if (id === 'btnAddLeaf') {
+        const n = state.baibaiBook.leaves.length + 1;
+        state.baibaiBook.leaves.push({
+          id: 'leaf-' + Date.now(),
+          chapter: `第 ${n} 章《待定章名》`,
+          time: '绝对：待填 ｜ 相对：Day ?',
+          facts: '',
+          relationDelta: '',
+          openHooks: ''
+        });
+        saveState();
+        renderBaibai();
+        if (window.lucide) window.lucide.createIcons();
+        showToast('已新增章节叶子');
+      } else if (action === 'delete-leaf') {
+        const idx = Number(btn.dataset.idx);
+        state.baibaiBook.leaves.splice(idx, 1);
+        saveState();
+        renderBaibai();
+        if (window.lucide) window.lucide.createIcons();
+      } else if (id === 'btnAddNpc') {
+        state.baibaiBook.npcProfiles.push({
+          id: 'npc-' + Date.now(),
+          name: '新角色（待命名）',
+          outer: '2 礼貌/客套',
+          inner: '2 礼貌/客套',
+          status: '',
+          knowledge: ''
+        });
+        saveState();
+        renderBaibai();
+        if (window.lucide) window.lucide.createIcons();
+        showToast('已新增双轴人物档案');
+      } else if (action === 'delete-npc') {
+        const idx = Number(btn.dataset.idx);
+        state.baibaiBook.npcProfiles.splice(idx, 1);
+        saveState();
+        renderBaibai();
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+
+    // Lock Screen Logic
+    function checkLock() {
+      const screen = document.getElementById('lockScreen');
+      if (state.accessPin && state.accessPin.trim().length > 0) {
+        screen.classList.remove('hidden');
+        screen.classList.add('flex');
+      } else {
+        screen.classList.add('hidden');
+        screen.classList.remove('flex');
+      }
+    }
+
+    document.getElementById('btnUnlock').addEventListener('click', () => {
+      const val = document.getElementById('lockPinInput').value;
+      if (val === state.accessPin) {
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('lockScreen').classList.remove('flex');
+        document.getElementById('lockErrorMsg').classList.add('hidden');
+        document.getElementById('lockPinInput').value = '';
+      } else {
+        document.getElementById('lockErrorMsg').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('lockPinInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('btnUnlock').click();
+    });
+
+    function closeLockModal() {
+      const m = document.getElementById('lockModalBackdrop');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('btnLockSettings').addEventListener('click', () => {
+      document.getElementById('newPinInput').value = state.accessPin || '';
+      const m = document.getElementById('lockModalBackdrop');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('lockModalClose').addEventListener('click', closeLockModal);
+    document.getElementById('lockModalCancel').addEventListener('click', closeLockModal);
+    document.getElementById('lockModalSave').addEventListener('click', () => {
+      state.accessPin = document.getElementById('newPinInput').value.trim();
+      saveState();
+      closeLockModal();
+      showToast(state.accessPin ? '访问密码锁已启用（下次打开需输密码）' : '访问密码锁已关闭');
+    });
+
+    // Init
+    renderAll();
+    switchTab('draft');
+    checkLock();
+  </script>
+</body>
+</html>
